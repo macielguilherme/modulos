@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocZ · G1 | Gestão de Módulos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 
+          Sistema baseado em múltiplos de 8px:
+          - spacing: 8px, 16px, 24px, 32px, 40px, 48px, 56px, 64px, 72px, 80px...
+          - Elementos respeitam proporção 8px.
+          - Cores minimalistas, sem emojis, sem fundos coloridos em badges.
+        */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #ffffff;
+            margin: 0;
+            display: flex;
+            justify-content: flex-end;
+            min-height: 100vh;
+        }
+        .panel-container {
+            width: 976px; /* 976 = 122 * 8 (aproximado para layout limpo) */
+            max-width: 100%;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            border-left: 1px solid #eef2f6;
+            box-shadow: -8px 0 24px rgba(0, 0, 0, 0.02);
+        }
+        /* botões usando múltiplos de 8 */
+        .btn-base {
+            height: 40px;          /* 40 = 5 * 8 */
+            padding: 0 16px;       /* 16 = 2 * 8 */
+            border-radius: 8px;    /* 8px */
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            cursor: pointer;
+            background: transparent;
+            font-family: inherit;
+        }
+        .btn-primary {
+            background: #155dfc;
+            color: white;
+            border: none;
+        }
+        .btn-primary:hover {
+            background: #0e4ad1;
+        }
+        .btn-outline {
+            border: 1px solid #e2e8f0;
+            background: white;
+            color: #334155;
+        }
+        .btn-outline:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
+        .btn-success {
+            background: #16a34a;
+            color: white;
+            border: none;
+        }
+        .btn-success:hover {
+            background: #15803d;
+        }
+        .btn-icon {
+            width: 32px;           /* 32 = 4 * 8 */
+            height: 32px;
+            padding: 0;
+            background: transparent;
+            border-radius: 8px;
+            color: #5b6e8c;
+            transition: all 0.15s;
+            cursor: pointer;
+            font-size: 15px;
+        }
+        .btn-icon:hover {
+            background: #f1f5f9;
+            color: #155dfc;
+        }
+        /* badges limpos - sem cores fortes de fundo */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;      /* 4+12 = formato arejado */
+            border-radius: 24px;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1;
+            white-space: nowrap;
+            background: #fff;
+            color: #334155;
+            border: 1px solid #d4d8dd;
+        }
+        .badge-completo { color: #991b1b; border-color: #fecaca; }
+        .badge-disponivel { color: #155dfc; border-color: #bfdbfe; }
+        .badge-vazio { color: #475569; border-color: #cbd5e1; }
+        .badge-em-auditoria { color: #b45309; border-color: #fde68a; }
+        .badge-auditado { color: #047857; border-color: #bbf7d0; }
+        
+        /* formulários inline */
+        .inline-edit-card {
+            background: #fefefe;
+            border: 1px solid #e9eef3;
+            border-radius: 16px;    /* 16 = 2*8 */
+            padding: 16px;          /* 2*8 */
+            margin: 8px 0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+        .form-grid-mini {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(144px, 1fr));
+            gap: 16px;              /* 2*8 */
+            align-items: end;
+        }
+        .field-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: #5b6e8c;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .field-input {
+            width: 100%;
+            padding: 8px 12px;      /* 8px vertical */
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            font-size: 0.85rem;
+            background: white;
+            transition: 0.15s;
+        }
+        .field-input:focus {
+            outline: none;
+            border-color: #155dfc;
+            box-shadow: 0 0 0 3px rgba(21,93,252,0.08);
+        }
+        .preview-address {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 6px 12px;
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: #1e293b;
+            border: 1px solid #eef2ff;
+        }
+        .warning-message {
+            background: #fffbeb;
+            border-left: 4px solid #f59e0b;
+            padding: 8px 12px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            color: #b45309;
+            margin-top: 12px;
+        }
+        .data-row:hover {
+            background-color: #fafcff;
+        }
+        .action-group {
+            display: flex;
+            gap: 8px;              /* 8px spacing */
+            justify-content: flex-end;
+        }
+        /* cards estatísticos centralizados e sem excessos */
+        .stats-grid {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 16px;             /* 2*8 */
+            width: 100%;
+            margin-bottom: 32px;    /* 4*8 */
+        }
+        .stat-card-simple {
+            flex: 1;
+            min-width: 0;
+            border: 1px solid #e4e7ec;
+            border-radius: 16px;   
+            background: white;
+            padding: 8px 4px;      
+            text-align: center;    
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+        .stat-card-simple .stat-label {
+            font-size: 10px;        /* aproximado */
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #6c757d;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .stat-card-simple .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.2;
+        }
+        @media (max-width: 720px) {
+            .stats-grid { flex-wrap: wrap; }
+        }
+
+        /* remover alerta laranja */
+        .alert-pending {
+            display: none !important;
+        }
+        
+        /* Outros ajustes baseados em múltiplo de 8 */
+        .px-6 {
+            padding-left: 24px !important;   /* 3*8 */
+            padding-right: 24px !important;
+        }
+        .py-5 {
+            padding-top: 20px !important;    /* 2.5*8 = 20 */
+            padding-bottom: 20px !important;
+        }
+        .py-6 {
+            padding-top: 24px !important;
+            padding-bottom: 24px !important;
+        }
+        .gap-2 {
+            gap: 8px !important;
+        }
+        .gap-3 {
+            gap: 12px !important;
+        }
+        .gap-4 {
+            gap: 16px !important;
+        }
+        .mb-5 {
+            margin-bottom: 20px !important;
+        }
+        .mb-8 {
+            margin-bottom: 32px !important;
+        }
+        .mt-4 {
+            margin-top: 16px !important;
+        }
+        .h-9 {
+            height: 36px !important;  /* 4.5*8 não é exato, mas mantemos funcional, equivalente a 36px */
+        }
+        .w-64 {
+            width: 256px !important;  /* 32*8 = 256 */
+        }
+        .rounded-lg {
+            border-radius: 8px !important;
+        }
+    </style>
+</head>
+<body>
+
+<div class="panel-container">
+    <!-- HEADER -->
+    <header class="flex justify-between items-center px-6 py-5 border-b border-slate-100 bg-white">
+        <div>
+            <div class="text-xl font-bold tracking-tight text-zinc-900">G1 - GUARDA CEILANDIA I/DF</div>
+            <div class="text-xs text-zinc-400 mt-0.5">Gestão de Estrutura · Módulos de armazenagem</div>
+        </div>
+        <button class="text-zinc-400 hover:text-zinc-800 text-2xl leading-5 transition" aria-label="Fechar painel">×</button>
+    </header>
+
+    <!-- WIZARD / STEPPER -->
+    <div class="px-6 pt-4 pb-2 border-b border-zinc-100 bg-white">
+        <nav class="flex items-center gap-4">
+            <div class="flex items-center gap-2 cursor-pointer">
+                <div class="flex items-center justify-center w-8 h-8 rounded-full border-2 transition-colors duration-200 border-blue-500 text-blue-500 bg-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 6 9 17l-5-5"></path>
+                    </svg>
+                </div>
+                <span class="text-sm font-medium text-blue-600">Identificacao</span>
+            </div>
+            <div class="flex-1 h-px bg-blue-500"></div>
+            <div class="flex items-center gap-2 cursor-pointer">
+                <div class="flex items-center justify-center w-8 h-8 rounded-full border-2 transition-colors duration-200 border-blue-500 text-blue-500 bg-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 6 9 17l-5-5"></path>
+                    </svg>
+                </div>
+                <span class="text-sm font-medium text-blue-600">Localizacao</span>
+            </div>
+            <div class="flex-1 h-px bg-blue-500"></div>
+            <div class="flex items-center gap-2 cursor-pointer">
+                <div class="flex items-center justify-center w-8 h-8 rounded-full border-2 transition-colors duration-200 bg-blue-600 border-blue-600 text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path>
+                        <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path>
+                        <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path>
+                    </svg>
+                </div>
+                <span class="text-sm font-medium text-blue-600">Estrutura</span>
+            </div>
+        </nav>
+    </div>
+
+    <!-- CONTEUDO PRINCIPAL -->
+    <div class="flex-1 overflow-y-auto px-6 py-6">
+        
+        <div class="mb-5">
+            <h2 class="text-xl font-bold text-zinc-900">Organizacao dos modulos</h2>
+            <p class="text-sm text-zinc-500 mt-0.5">Adicione, edite e gerencie os enderecos de armazenagem da unidade.</p>
+        </div>
+
+        <!-- CARDS ESTATISTICOS centralizados (texto no meio) -->
+        <div class="stats-grid">
+            <div class="stat-card-simple">
+                <div class="stat-label">Modulos</div>
+                <div class="stat-value" id="statModules">0</div>
+            </div>
+            <div class="stat-card-simple">
+                <div class="stat-label">Capacidade</div>
+                <div class="stat-value" id="statCapacity">0</div>
+            </div>
+            <div class="stat-card-simple">
+                <div class="stat-label">Ocupacao</div>
+                <div class="stat-value" id="statOccupied">0/0</div>
+            </div>
+            <div class="stat-card-simple">
+                <div class="stat-label">Em auditoria</div>
+                <div class="stat-value" id="statAudit">0</div>
+            </div>
+        </div>
+
+        <!-- ALERTA REMOVIDO (total, conforme solicitado) -->
+        <!-- Nenhum botão laranja aparece mais -->
+
+        <!-- barra de ferramentas: input e select -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-4 mb-5">
+            <div class="flex flex-wrap gap-2 flex-1">
+                <input type="text" id="searchInput" placeholder="Filtrar por endereco, modulo ou status..." 
+                       class="h-9 flex-1 min-w-[180px] border border-zinc-200 rounded-lg px-3 text-sm focus:outline-none focus:ring-1 focus:ring-zinc-400 bg-white">
+                <select id="filterSelect" class="h-9 border border-zinc-200 rounded-lg px-3 text-sm bg-white outline-none text-zinc-700">
+                    <option value="Todos">Todos os status</option>
+                    <option value="Disponível">Disponivel</option>
+                    <option value="Vazio">Vazio</option>
+                    <option value="Completo">Completo</option>
+                    <option value="Em auditoria">Em auditoria</option>
+                    <option value="Auditado">Auditado</option>
+                </select>
+            </div>
+            <button id="addModuleBtn" class="btn-base btn-primary">+ Adicionar modulo</button>
+        </div>
+
+        <!-- tabela de modulos -->
+        <div class="border border-zinc-200 rounded-xl overflow-hidden bg-white shadow-sm">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-zinc-50/70 border-b border-zinc-200">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-zinc-500">Endereco</th>
+                            <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-zinc-500">Rua</th>
+                            <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-zinc-500">Prateleira</th>
+                            <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-zinc-500">Andar</th>
+                            <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-zinc-500">Modulo</th>
+                            <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-zinc-500">Capacidade</th>
+                            <th class="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-zinc-500">Status</th>
+                            <th class="px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-zinc-500">Acoes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modulesTableBody"></tbody>
+                </table>
+            </div>
+            <div id="emptyState" class="hidden text-center py-12 text-zinc-400 text-sm border-t border-zinc-100">Nenhum modulo encontrado com os filtros atuais.</div>
+            <div class="px-4 py-3 border-t border-zinc-100 text-xs text-zinc-400 flex justify-between items-center bg-white">
+                <span id="tableInfo">0 modulos</span>
+                <div class="flex gap-3"><span class="text-zinc-300 text-xs">pagina 1</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="p-4 border-t border-zinc-100 flex justify-between items-center bg-white/90">
+        <button class="btn-base btn-outline">‹ Voltar</button>
+        <div class="flex gap-3">
+            <button class="btn-base btn-outline" id="draftBtn">Rascunho</button>
+            <button class="btn-base btn-primary" id="saveStructFooter">Salvar Estrutura</button>
+            <button class="btn-base btn-success">Concluir</button>
+        </div>
+    </footer>
+</div>
+
+<script>
+    // ======================== DADOS INICIAIS =======================
+    let modules = [
+        { id: 1, rua: "R01", prateleira: "A01", andar: "S", modulo: "M001", capacidade: 2, ocupacao: 2, status: "Completo" },
+        { id: 2, rua: "R01", prateleira: "A01", andar: "D", modulo: "M001", capacidade: 2, ocupacao: 1, status: "Disponível" },
+        { id: 3, rua: "R01", prateleira: "A01", andar: "B", modulo: "M001", capacidade: 2, ocupacao: 0, status: "Vazio" },
+        { id: 4, rua: "R01", prateleira: "A01", andar: "A", modulo: "M001", capacidade: 2, ocupacao: 2, status: "Em auditoria" },
+        { id: 5, rua: "R01", prateleira: "A01", andar: "C", modulo: "M001", capacidade: 2, ocupacao: 2, status: "Auditado" },
+        { id: 6, rua: "R01", prateleira: "A01", andar: "E", modulo: "M002", capacidade: 2, ocupacao: 1, status: "Disponível" }
+    ];
+
+    let editingId = null;
+    let addingNew = false;
+    let dirtyFlag = true;   // controle interno para salvar estrutura, mas sem alerta visual
+
+    const buildAddress = (row) => `ED.G1.${row.rua || 'R--'}.${row.prateleira || 'A--'}.${row.andar || '--'}.${row.modulo || 'M---'}`;
+    const normalizeStatusKey = (status) => status?.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, '-');
+    const getBadgeClass = (status) => {
+        const key = normalizeStatusKey(status);
+        if (key === 'completo') return 'badge-completo';
+        if (key === 'disponivel') return 'badge-disponivel';
+        if (key === 'vazio') return 'badge-vazio';
+        if (key === 'em-auditoria') return 'badge-em-auditoria';
+        if (key === 'auditado') return 'badge-auditado';
+        return 'badge';
+    };
+    const isModuleInvalid = (row) => !row.rua || !row.prateleira || !row.andar || !row.modulo || Number(row.capacidade) <= 0 || Number(row.capacidade) < Number(row.ocupacao || 0);
+    
+    const updateStats = () => {
+        const totalModules = modules.length;
+        const totalCap = modules.reduce((acc, m) => acc + (Number(m.capacidade) || 0), 0);
+        const totalOcc = modules.reduce((acc, m) => acc + (Number(m.ocupacao) || 0), 0);
+        const auditCount = modules.filter(m => m.status === "Em auditoria").length;
+        document.getElementById("statModules").innerText = totalModules;
+        document.getElementById("statCapacity").innerText = totalCap;
+        document.getElementById("statOccupied").innerText = `${totalOcc}/${totalCap}`;
+        document.getElementById("statAudit").innerText = auditCount;
+    };
+
+    const setDirty = (val) => {
+        dirtyFlag = val;
+        // sem alerta visual, removemos qualquer interação com o antigo dirtyAlert
+    };
+    
+    const saveStructureAction = () => {
+        setDirty(false);
+        const toast = document.createElement("div");
+        toast.className = "fixed bottom-6 right-6 bg-zinc-800 text-white text-xs px-4 py-2 rounded-lg shadow-lg z-50";
+        toast.innerText = "Estrutura salva com sucesso";
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 1800);
+        renderTable();
+    };
+    
+    function getFilteredModules() {
+        const query = document.getElementById("searchInput").value.trim().toLowerCase();
+        const filterVal = document.getElementById("filterSelect").value;
+        return modules.filter(mod => {
+            const searchStr = `${mod.rua} ${mod.prateleira} ${mod.andar} ${mod.modulo} ${mod.status} ${buildAddress(mod)}`.toLowerCase();
+            const matchSearch = searchStr.includes(query);
+            const matchStatus = filterVal === "Todos" || mod.status === filterVal;
+            return matchSearch && matchStatus;
+        });
+    }
+    
+    function renderTable() {
+        updateStats();
+        const filtered = getFilteredModules();
+        const tbody = document.getElementById("modulesTableBody");
+        const emptyDiv = document.getElementById("emptyState");
+        if (!tbody) return;
+        let htmlRows = "";
+        if (addingNew) htmlRows += renderNewModuleForm();
+        if (filtered.length === 0 && !addingNew) {
+            emptyDiv.classList.remove("hidden");
+            tbody.innerHTML = "";
+            document.getElementById("tableInfo").innerText = `0 modulos`;
+            return;
+        } else {
+            emptyDiv.classList.add("hidden");
+        }
+        for (let mod of filtered) {
+            if (editingId === mod.id) htmlRows += renderEditModuleRow(mod);
+            else htmlRows += renderReadonlyRow(mod);
+        }
+        tbody.innerHTML = htmlRows;
+        document.getElementById("tableInfo").innerText = `${filtered.length} de ${modules.length} modulos`;
+        attachRowEvents();
+        attachInlineFormEvents();
+    }
+    
+    function renderReadonlyRow(mod) {
+        const address = buildAddress(mod);
+        const capacityDisplay = `${mod.ocupacao}/${mod.capacidade}`;
+        return `
+            <tr class="data-row border-b border-zinc-50 hover:bg-zinc-50/40 transition">
+                <td class="px-4 py-3 text-xs font-mono text-zinc-600">${address}</td>
+                <td class="px-4 py-3 text-sm">${mod.rua}</td>
+                <td class="px-4 py-3 text-sm">${mod.prateleira}</td>
+                <td class="px-4 py-3 text-sm">${mod.andar}</td>
+                <td class="px-4 py-3 text-sm font-medium">${mod.modulo}</td>
+                <td class="px-4 py-3 text-sm">${capacityDisplay}</td>
+                <td class="px-4 py-3"><span class="badge ${getBadgeClass(mod.status)}">${mod.status}</span></td>
+                <td class="px-4 py-3 text-right">
+                    <div class="action-group">
+                        <button class="edit-module-btn btn-icon" data-id="${mod.id}" title="Editar">✎</button>
+                        <button class="delete-module-btn btn-icon" data-id="${mod.id}" title="Remover">🗑</button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
+    
+    function renderEditModuleRow(mod) {
+        const previewAddr = buildAddress(mod);
+        return `
+            <tr class="bg-blue-50/20 border-b border-blue-100">
+                <td colspan="8" class="px-4 py-3">
+                    <div class="inline-edit-card">
+                        <div class="flex flex-wrap justify-between items-start gap-3 mb-3">
+                            <div>
+                                <div class="text-sm font-semibold">Editando modulo</div>
+                                <div class="text-xs text-zinc-400">Altere os dados e salve a linha.</div>
+                            </div>
+                            <div class="preview-address text-xs">Preview: <span class="font-mono" id="previewEdit_${mod.id}">${previewAddr}</span></div>
+                        </div>
+                        <div class="form-grid-mini">
+                            <div><span class="field-label">Rua</span><input type="text" class="field-input edit-field" data-field="rua" data-id="${mod.id}" value="${mod.rua}"></div>
+                            <div><span class="field-label">Prateleira</span><input type="text" class="field-input edit-field" data-field="prateleira" data-id="${mod.id}" value="${mod.prateleira}"></div>
+                            <div><span class="field-label">Andar</span><input type="text" class="field-input edit-field" data-field="andar" data-id="${mod.id}" value="${mod.andar}"></div>
+                            <div><span class="field-label">Modulo</span><input type="text" class="field-input edit-field" data-field="modulo" data-id="${mod.id}" value="${mod.modulo}"></div>
+                            <div><span class="field-label">Capacidade</span><input type="number" class="field-input edit-field" data-field="capacidade" data-id="${mod.id}" value="${mod.capacidade}"></div>
+                            <div><span class="field-label">Status</span>
+                                <select class="field-input edit-field" data-field="status" data-id="${mod.id}">
+                                    ${["Vazio","Disponível","Completo","Em auditoria","Auditado"].map(opt => `<option ${mod.status === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex justify-end gap-2 mt-4">
+                            <button class="cancel-edit-btn btn-base btn-outline !h-8 !px-3 text-xs" data-id="${mod.id}">Cancelar</button>
+                            <button class="save-edit-btn btn-base btn-primary !h-8 !px-3 text-xs" data-id="${mod.id}">Salvar linha</button>
+                        </div>
+                        <div class="warning-message hidden text-xs" id="warningEdit_${mod.id}">Capacidade invalida ou campos obrigatorios faltando.</div>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
+    
+    function renderNewModuleForm() {
+        const dummy = { rua: "R01", prateleira: "A01", andar: "", modulo: "", capacidade: 2, ocupacao: 0, status: "Vazio" };
+        const previewAddr = buildAddress(dummy);
+        return `
+            <tr class="bg-indigo-50/20 border-b border-indigo-100">
+                <td colspan="8" class="px-4 py-3">
+                    <div class="inline-edit-card">
+                        <div class="flex flex-wrap justify-between items-start gap-3 mb-3">
+                            <div><div class="text-sm font-semibold">Novo modulo</div><div class="text-xs text-zinc-400">Preencha os dados para adicionar</div></div>
+                            <div class="preview-address text-xs">Preview: <span class="font-mono" id="previewNew">${previewAddr}</span></div>
+                        </div>
+                        <div class="form-grid-mini">
+                            <div><span class="field-label">Rua</span><input type="text" id="new_rua" class="field-input" value="R01"></div>
+                            <div><span class="field-label">Prateleira</span><input type="text" id="new_prateleira" class="field-input" value="A01"></div>
+                            <div><span class="field-label">Andar</span><input type="text" id="new_andar" class="field-input" placeholder="Ex: A, B, C"></div>
+                            <div><span class="field-label">Modulo</span><input type="text" id="new_modulo" class="field-input" placeholder="M000"></div>
+                            <div><span class="field-label">Capacidade</span><input type="number" id="new_capacidade" class="field-input" value="2"></div>
+                            <div><span class="field-label">Status</span><select id="new_status" class="field-input"><option>Vazio</option><option>Disponível</option><option>Completo</option><option>Em auditoria</option><option>Auditado</option></select></div>
+                        </div>
+                        <div class="flex justify-end gap-2 mt-4">
+                            <button id="cancelNewBtn" class="btn-base btn-outline !h-8 !px-3 text-xs">Cancelar</button>
+                            <button id="confirmNewBtn" class="btn-base btn-primary !h-8 !px-3 text-xs">Adicionar modulo</button>
+                        </div>
+                        <div class="warning-message hidden text-xs" id="warningNew">Preencha Andar, Modulo e capacidade maior que zero.</div>
+                    </div>
+                </td>
+            <tr>
+        `;
+    }
+    
+    function attachRowEvents() {
+        document.querySelectorAll(".edit-module-btn").forEach(btn => {
+            btn.addEventListener("click", () => { editingId = parseInt(btn.dataset.id); addingNew = false; renderTable(); });
+        });
+        document.querySelectorAll(".delete-module-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const id = parseInt(btn.dataset.id);
+                modules = modules.filter(m => m.id !== id);
+                if(editingId === id) editingId = null;
+                setDirty(true); renderTable();
+            });
+        });
+    }
+    
+    function attachInlineFormEvents() {
+        document.querySelectorAll(".save-edit-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const id = parseInt(btn.dataset.id);
+                const rowContainer = btn.closest("tr");
+                const fields = rowContainer.querySelectorAll(".edit-field");
+                const updated = { id };
+                fields.forEach(f => { updated[f.dataset.field] = f.value; });
+                updated.capacidade = parseInt(updated.capacidade) || 0;
+                const original = modules.find(m => m.id === id);
+                updated.ocupacao = original?.ocupacao || 0;
+                if (isModuleInvalid(updated)) { const warn = document.getElementById(`warningEdit_${id}`); if(warn) warn.classList.remove("hidden"); return; }
+                modules = modules.map(m => m.id === id ? { ...m, ...updated } : m);
+                editingId = null; setDirty(true); renderTable();
+            });
+        });
+        document.querySelectorAll(".cancel-edit-btn").forEach(btn => {
+            btn.addEventListener("click", () => { editingId = null; renderTable(); });
+        });
+        document.querySelectorAll(".edit-field").forEach(field => {
+            field.addEventListener("input", (e) => {
+                const id = parseInt(field.dataset.id);
+                const row = field.closest("tr");
+                const inputs = row.querySelectorAll(".edit-field");
+                let draft = { id };
+                inputs.forEach(inp => { draft[inp.dataset.field] = inp.value; });
+                draft.capacidade = parseInt(draft.capacidade) || 0;
+                const previewSpan = document.getElementById(`previewEdit_${id}`);
+                if(previewSpan && draft.rua && draft.prateleira && draft.andar && draft.modulo) previewSpan.innerText = `ED.G1.${draft.rua}.${draft.prateleira}.${draft.andar}.${draft.modulo}`;
+                const w = document.getElementById(`warningEdit_${id}`);
+                if(w && isModuleInvalid(draft)) w.classList.remove("hidden"); else if(w) w.classList.add("hidden");
+            });
+        });
+        if(addingNew){
+            const updatePreviewNew = () => {
+                const rua = document.getElementById("new_rua")?.value || "R";
+                const prat = document.getElementById("new_prateleira")?.value || "A";
+                const andar = document.getElementById("new_andar")?.value || "";
+                const mod = document.getElementById("new_modulo")?.value || "";
+                const preview = document.getElementById("previewNew");
+                if(preview) preview.innerText = `ED.G1.${rua}.${prat}.${andar || '?'}.${mod || '?'}`;
+                const cap = parseInt(document.getElementById("new_capacidade")?.value) || 0;
+                const invalid = !andar || !mod || cap <= 0;
+                const warn = document.getElementById("warningNew");
+                if(warn) warn.classList.toggle("hidden", !invalid);
+            };
+            ["new_rua","new_prateleira","new_andar","new_modulo","new_capacidade"].forEach(id => { const el = document.getElementById(id); if(el) el.addEventListener("input", updatePreviewNew); });
+            document.getElementById("cancelNewBtn")?.addEventListener("click", () => { addingNew = false; renderTable(); });
+            document.getElementById("confirmNewBtn")?.addEventListener("click", () => {
+                const rua = document.getElementById("new_rua")?.value.toUpperCase().trim() || "R01";
+                const prateleira = document.getElementById("new_prateleira")?.value.toUpperCase().trim() || "A01";
+                const andar = document.getElementById("new_andar")?.value.toUpperCase().trim();
+                const modulo = document.getElementById("new_modulo")?.value.toUpperCase().trim();
+                const capacidade = parseInt(document.getElementById("new_capacidade")?.value) || 0;
+                const status = document.getElementById("new_status")?.value || "Vazio";
+                if(!andar || !modulo || capacidade <= 0) { document.getElementById("warningNew")?.classList.remove("hidden"); return; }
+                modules.unshift({ id: Date.now(), rua, prateleira, andar, modulo, capacidade, ocupacao: 0, status });
+                addingNew = false; setDirty(true); renderTable();
+            });
+            updatePreviewNew();
+        }
+    }
+    
+    document.getElementById("addModuleBtn").addEventListener("click", () => { addingNew = true; editingId = null; renderTable(); });
+    document.getElementById("searchInput").addEventListener("input", () => renderTable());
+    document.getElementById("filterSelect").addEventListener("change", () => renderTable());
+    document.getElementById("saveStructFooter").addEventListener("click", saveStructureAction);
+    document.getElementById("draftBtn")?.addEventListener("click", () => { setDirty(false); alert("Rascunho salvo (simulacao)."); });
+    setDirty(true);
+    renderTable();
+</script>
+</body>
+</html>
